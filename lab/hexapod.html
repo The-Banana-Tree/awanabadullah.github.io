@@ -426,11 +426,11 @@ details.archive[open] summary { border-bottom: 2px solid var(--border); }
     <dl class="status">
         <div>
             <dt>Milestone</dt>
-            <dd>One 3-DOF leg<small>by 15 Dec 2026</small></dd>
+            <dd>A walking trajectory on leg 1<small>by 15 Dec 2026</small></dd>
         </div>
         <div>
             <dt>Stage</dt>
-            <dd>Leg 1 on a test mount<small>all three joints, servos in one printed frame</small></dd>
+            <dd>Leg 1 wired to its controller<small>ESP32 and PCA9685, kinematics in Python</small></dd>
         </div>
         <div>
             <dt>Leg revision</dt>
@@ -477,12 +477,12 @@ details.archive[open] summary { border-bottom: 2px solid var(--border); }
         </ul>
 
         <p>The five-bar schematic has not been drawn yet — the clip at the top of the page is the current reference, and the diagram further down shows the four-bar arrangement it replaced.</p>
-        <p>The motion limits across the full chain are still the open question, and nothing about them is a number yet. I expect to modify this geometry once I can say where it runs out of travel or binds.</p>
+        <p>No travel limit, clearance or binding figure appears anywhere on this page, and I expect to modify this geometry once those are pinned down.</p>
     </section>
 
     <section class="blk">
-        <h2 class="sec">Electronics architecture <span class="tag">Designed, not built</span></h2>
-        <p>Distributed control, chosen 22 October. One Raspberry Pi plans the gait; two ESP32s split the robot by physical side and do their own kinematics. None of it has been wired up yet, and the PWM driver choice is the part I am least sure of.</p>
+        <h2 class="sec">Electronics architecture <span class="tag">Leg 1 wired, the rest designed</span></h2>
+        <p>Distributed control, chosen 22 October. One Raspberry Pi plans the gait; two ESP32s split the robot by physical side and do their own kinematics. The diagram below is the six-leg version, and most of it is still a drawing — what exists is the bottom-left corner of it: one ESP32, one PCA9685, and leg 1's three MG996Rs on the end of them.</p>
 
         <div class="earch">
             <svg viewBox="0 0 760 416" role="img" aria-labelledby="earchTitle earchDesc">
@@ -543,8 +543,9 @@ details.archive[open] summary { border-bottom: 2px solid var(--border); }
             <li>The Pi runs the gait state machine, plans each foot's XYZ waypoints, stamps them with a common start time and duration, and hands them to both boards. It does not stream individual servo increments.</li>
             <li>Each ESP32 takes three legs — nine channels — and is nobody's master. It validates the command, aligns to the shared start time, interpolates, runs inverse kinematics, clamps geometry and speed limits, and reports completion or fault. One board can run stored trajectories on the bench without the Pi.</li>
             <li>The left/right split is about keeping wiring short and the harness mirrored. The tripod gait is a <em>software</em> grouping and cuts across both boards.</li>
-            <li>A PCA9685 per side generates the servo PWM, because a stock ESP32 does not have nine good PWM outputs to spare. This is the least settled box on the diagram.</li>
+            <li>A PCA9685 per side generates the servo PWM, because a stock ESP32 does not have nine good PWM outputs to spare. It was the least settled box on this diagram, and it is now the one box I have in my hands.</li>
             <li>The inverse kinematics has to model the five-bar chain, mapping the two body-side input angles to the foot. Treating the tibia as a directly driven servo joint would be wrong, and is the specific mistake this mechanism invites. Both input angles also come out of one solution rather than being commanded separately, so a pair of demands the closed chain cannot hold has to be rejected instead of sent.</li>
+            <li>That maths exists in Python first — forward and inverse kinematics, 149 automated tests, and a plot of the foot's reachable workspace with a trajectory through it. The same solver still has to be written again in C++ on the ESP32, where it runs inside a control loop rather than a test runner.</li>
             <li>Hobby RC servos report nothing back. Forward kinematics gives an <em>expected</em> foot position, never a measured one, and labelling an open-loop estimate as actual position is a trap I want to stay out of.</li>
             <li>Servos run from a separate regulated rail sharing ground with the logic — never off a 3.3 V board pin. Leg 1 on the bench needs 6 V at 7.5 A peak, which is three MG996Rs stalling at once.</li>
         </ul>
@@ -566,23 +567,32 @@ details.archive[open] summary { border-bottom: 2px solid var(--border); }
                     <li>Servo bracket printed, with the servos mounted on the leg</li>
                     <li>V15 assembled with all three joints, three servos in one printed frame</li>
                     <li>V17 printed, and bolted to a fixed mount for the first time</li>
+                    <li>ESP32 and PCA9685 wired to leg 1's three servos</li>
+                    <li>Kinematics in Python — 149 tests, foot workspace and trajectory simulated</li>
                 </ul>
             </div>
             <div>
                 <h3 class="block">Designed, not built</h3>
                 <ul class="todo">
-                    <li>Every piece of electronics — Pi, both ESP32s, both PCA9685s, harness, power rail</li>
-                    <li>Inverse kinematics and gait code</li>
+                    <li>The Raspberry Pi, the second ESP32 and PCA9685, the harness and a six-leg power rail</li>
+                    <li>The kinematics again in C++ on the ESP32, and the gait code above it</li>
+                    <li>Manual control off a keyboard or a PS5 pad</li>
                     <li>Legs 2 to 6, the body plate, the battery</li>
                 </ul>
             </div>
         </div>
-        <p class="caveat">There is no measured figure anywhere on this page — no torque, current, range of motion, friction or deflection number, and the servo's own weight, usable travel, pulse range and horn fit are all still unrecorded. The dated entries below each describe the revision they were written against, not V17.</p>
+        <p class="caveat">There is no measured figure anywhere on this page — no torque, current, range of motion, friction or deflection number, nothing taken off the hardware. The 149 tests are a software count, not a measurement. The dated entries each describe the revision they were written against, not V17.</p>
     </section>
 
     <section class="blk">
         <h2 class="sec">Decisions and iterations</h2>
         <ol class="decisions">
+            <li>
+                <time datetime="2026-11-30">30 Nov 2026</time>
+                <div class="line">
+                    <p><b>The controller came off the diagram, and the kinematics got a test suite.</b> An ESP32 and a PCA9685 are on the bench with leg 1's three MG996Rs wired to them — the bottom-left corner of the block diagram above, and the first part of that drawing to exist as hardware rather than boxes. I also wrote the forward and inverse kinematics in Python, the five-bar version where both body-side inputs fall out of one solution, put 149 automated tests behind it, and plotted the foot's reachable workspace and a trajectory through it, because a geometry mistake is cheaper on a laptop than on the leg. Next is that solver again in C++ on the ESP32, and a keyboard and PS5-pad path for single joints before anything follows a trajectory. The 15 December target moved with all of it: it was one 3-DOF leg, the leg exists, so it is now a repeatable walking trajectory on that leg.</p>
+                </div>
+            </li>
             <li>
                 <time datetime="2026-11-19">19 Nov 2026</time>
                 <div class="line">
@@ -638,12 +648,6 @@ details.archive[open] summary { border-bottom: 2px solid var(--border); }
                     <p>The cost is weight, and it is not a small one. At 55 g each, eighteen come to about 990 g against a 378 g servo budget, putting the whole robot at roughly 1.56–1.98 kg — over the 1.50 kg target. The bigger case also makes hiding servos inside the body harder. I took it for leg 1 only; the eighteen-servo choice stays open until one leg has been loaded.</p>
                 </div>
             </li>
-            <li>
-                <time datetime="2026-10-23">23 Oct 2026</time>
-                <div class="line">
-                    <p><b>V6 went together without breaking.</b> The reprinted leg is visibly slimmer than the one that cracked and assembled clean — the first build that did. The crank still hits its own fasteners before the end of its travel, so that is the open fault, and the hold point is explicit: resolve the interference and show smooth unpowered motion before any servo mount is finalised or any load is applied.</p>
-                </div>
-            </li>
         </ol>
     </section>
 
@@ -651,6 +655,7 @@ details.archive[open] summary { border-bottom: 2px solid var(--border); }
         <summary>Full dated log</summary>
         <div class="archive-body">
             <ol>
+                <li><time datetime="2026-11-30">30 Nov 2026</time><span><b>Controller wired, kinematics written.</b> An ESP32 and a PCA9685 joined leg 1's three MG996Rs on the bench, and the forward and inverse kinematics went into Python with 149 automated tests and a plotted foot workspace. C++ on the ESP32, manual keyboard and PS5-pad control, and the gait code all still to come.</span></li>
                 <li><time datetime="2026-11-19">19 Nov 2026</time><span><b>Degrees of freedom counted.</b> Grübler–Kutzbach puts a four-bar at 1 and a five-bar at 2; the coxa makes the leg 3. The two body-side inputs are coupled, so they come from one coordinated solution and not two independent position demands. Topology still to be confirmed in CAD.</span></li>
                 <li><time datetime="2026-11-18">18 Nov 2026</time><span><b>V17 on a fixed mount, filmed moving.</b> Servo frame bolted under the desk edge, leg hanging free, all three joints running through a sequence in one take. Nothing measured off it — the point was to watch for the end of the travel and for anything binding.</span></li>
                 <li><time datetime="2026-11-10">10 Nov 2026</time><span><b>V15, all three joints.</b> Coxa plus the two body-side five-bar inputs, their three servos in one printed frame instead of V12's bracket. Motion limits across the chain still to test, and the geometry will probably change once they are.</span></li>
