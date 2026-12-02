@@ -464,6 +464,7 @@ details.archive[open] summary { border-bottom: 2px solid var(--border); }
         <ul class="points">
             <li>Three joints per leg — coxa yaw, femur pitch, knee — and all three servos bolt to the body, so almost no mass is swung out at the end of a leg. On V17 all three are in the assembly, their servos sharing one printed frame.</li>
             <li>There is no servo at the knee. Both drive inputs sit back on the body and the chain closes through the leg as a <em>five-bar</em>, so the knee angle follows from where those two inputs are rather than from a motor at the joint. A five-bar carries two degrees of freedom where a four-bar carries one, which is what makes two independent inputs legitimate instead of two servos fighting over a single freedom. This arrived at V12: every revision up to V6 ran a four-bar, and the dated entries below still describe that older arrangement.</li>
+            <li>The chain has dimensions now that the kinematics are solved: a 100 mm femur and a 61.958 mm knee-drive crank, turning about two body-side pivots 25 mm apart, with the loop closed by a 55.744 mm link and a 25 mm one. Those two inputs sit 25 mm apart rather than sharing one hip axis the way the four-bar did.</li>
             <li>The tibia is one rigid printed link carrying both of its pivots as separate holes in the same piece. No intermediate hinge.</li>
             <li>623ZZ ball bearings, 3 mm bore × 10 mm OD × 4 mm wide, at the hip and the knee — the two joints that carry the bending load. The remaining pivots are plain M3 bolts in reamed holes.</li>
             <li>Bearing seats capture the outer race in the moving link; printed sleeves touch only the inner race, so tightening the nut clamps the stack without squeezing the joint shut.</li>
@@ -471,12 +472,12 @@ details.archive[open] summary { border-bottom: 2px solid var(--border); }
 
         <ul class="targets">
             <li><b>Coxa</b><span>Yaw about a vertical axis, driven from under the body plate. This is the axis that aims the leg.</span></li>
-            <li><b>Knee</b><span>Driven from the body through the five-bar chain. No servo at the joint.</span></li>
+            <li><b>Knee</b><span>Driven from the body through the five-bar chain. No servo at the joint — the knee angle falls out of the loop closing, not out of a commanded angle.</span></li>
             <li><b>Bearings</b><span>12 of the 15 ordered go into six legs at two per leg, leaving 3 spare.</span></li>
             <li><b>Plain pivots</b><span>Printed undersize and reamed to a sliding fit on the M3, with a washer between the moving links.</span></li>
         </ul>
 
-        <p>The five-bar schematic has not been drawn yet — the clip at the top of the page is the current reference, and the diagram further down shows the four-bar arrangement it replaced.</p>
+        <p>There is still no drawn schematic of the five-bar — the clip at the top of the page is the current reference, and the diagram further down shows the four-bar arrangement it replaced. The geometry above is fixed without anyone having drawn it.</p>
         <p>No travel limit, clearance or binding figure appears anywhere on this page, and I expect to modify this geometry once those are pinned down.</p>
     </section>
 
@@ -545,7 +546,7 @@ details.archive[open] summary { border-bottom: 2px solid var(--border); }
             <li>The left/right split is about keeping wiring short and the harness mirrored. The tripod gait is a <em>software</em> grouping and cuts across both boards.</li>
             <li>A PCA9685 per side generates the servo PWM, because a stock ESP32 does not have nine good PWM outputs to spare. It was the least settled box on this diagram, and it is now the one box I have in my hands.</li>
             <li>The inverse kinematics has to model the five-bar chain, mapping the two body-side input angles to the foot. Treating the tibia as a directly driven servo joint would be wrong, and is the specific mistake this mechanism invites. Both input angles also come out of one solution rather than being commanded separately, so a pair of demands the closed chain cannot hold has to be rejected instead of sent.</li>
-            <li>That maths exists in Python first — forward and inverse kinematics, 149 automated tests, and a plot of the foot's reachable workspace with a trajectory through it. The same solver still has to be written again in C++ on the ESP32, where it runs inside a control loop rather than a test runner.</li>
+            <li>That maths exists in Python first — forward and inverse kinematics, 149 automated tests, and a plot of the foot's reachable workspace with a trajectory through it. The forward half is closed form now: servo angles in, foot XYZ out, with the linkage's assembly branch picked explicitly and input pairs that cannot close the loop refused instead of answered. The same solver still has to be written again in C++ on the ESP32, where it runs inside a control loop rather than a test runner.</li>
             <li>Hobby RC servos report nothing back. Forward kinematics gives an <em>expected</em> foot position, never a measured one, and labelling an open-loop estimate as actual position is a trap I want to stay out of.</li>
             <li>Servos run from a separate regulated rail sharing ground with the logic — never off a 3.3 V board pin. Leg 1 on the bench needs 6 V at 7.5 A peak, which is three MG996Rs stalling at once.</li>
         </ul>
@@ -569,6 +570,7 @@ details.archive[open] summary { border-bottom: 2px solid var(--border); }
                     <li>V17 printed, and bolted to a fixed mount for the first time</li>
                     <li>ESP32 and PCA9685 wired to leg 1's three servos</li>
                     <li>Kinematics in Python — 149 tests, foot workspace and trajectory simulated</li>
+                    <li>Five-bar link lengths fixed, forward solution closed form</li>
                 </ul>
             </div>
             <div>
@@ -581,12 +583,18 @@ details.archive[open] summary { border-bottom: 2px solid var(--border); }
                 </ul>
             </div>
         </div>
-        <p class="caveat">There is no measured figure anywhere on this page — no torque, current, range of motion, friction or deflection number, nothing taken off the hardware. The 149 tests are a software count, not a measurement. The dated entries each describe the revision they were written against, not V17.</p>
+        <p class="caveat">There is no measured figure anywhere on this page — no torque, current, range of motion, friction or deflection number, nothing taken off the hardware. The 149 tests are a software count, not a measurement, and the link lengths the solver runs on are CAD dimensions rather than caliper readings off the printed parts. The dated entries each describe the revision they were written against, not V17.</p>
     </section>
 
     <section class="blk">
         <h2 class="sec">Decisions and iterations</h2>
         <ol class="decisions">
+            <li>
+                <time datetime="2026-12-01">1 Dec 2026</time>
+                <div class="line">
+                    <p><b>Finished the forward kinematics, and the leg stopped being a shape.</b> Three servo angles in, foot XYZ out — the coxa angle only turns the whole plane, so the real work is the planar five-bar, which I solve as a triangle across the gap between the free ends of the two driven links. The inverse solver and the C++ port both have to agree with it. Two things it made me state outright: a closed chain can assemble two ways for the same pair of input angles, so the sign on the arccos picks one and the printed leg had better be the one it picked; and the loop only closes over a window of gap lengths, whose ends are the poses where the two closing links go straight and the two ways of assembling meet. Closure geometry says the chain can hold a pose, not that the parts clear each other getting there or that a servo can reach it.</p>
+                </div>
+            </li>
             <li>
                 <time datetime="2026-11-30">30 Nov 2026</time>
                 <div class="line">
@@ -639,13 +647,6 @@ details.archive[open] summary { border-bottom: 2px solid var(--border); }
                         <img src="img/hexapod/cad-servo-assembly.jpg" width="775" height="480" alt="Onshape CAD view of two dark grey MG996R servo models stacked one above the other, with a long tapered orange arm part fitted to the upper servo's horn and a silver multi-hole servo horn on the lower one." loading="lazy">
                         <figcaption>The Onshape assembly — two MG996R models with the printed arm on the upper horn. Photographed off the screen rather than exported, so it is soft.</figcaption>
                     </figure>
-                </div>
-            </li>
-            <li>
-                <time datetime="2026-10-28">28 Oct 2026</time>
-                <div class="line">
-                    <p><b>Swapped to a servo I know is too heavy.</b> I bought three Miuzei MG996Rs for leg 1 instead of the 17 g AGFRC B13DLM V2 I had been considering. The MG996R gives 11 kgf·cm stalled at 6 V against the B13DLM's 3.8, and at an illustrative 100 mm foot reach the 5.2 N static load needs about 5.3 kgf·cm at the femur — so the first powered test has roughly a factor of two in hand instead of none.</p>
-                    <p>The cost is weight, and it is not a small one. At 55 g each, eighteen come to about 990 g against a 378 g servo budget, putting the whole robot at roughly 1.56–1.98 kg — over the 1.50 kg target. The bigger case also makes hiding servos inside the body harder. I took it for leg 1 only; the eighteen-servo choice stays open until one leg has been loaded.</p>
                 </div>
             </li>
         </ol>
