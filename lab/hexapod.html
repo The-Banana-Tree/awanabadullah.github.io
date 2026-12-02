@@ -276,13 +276,23 @@ figure.clip video {
        falling into. */
     height: 600px;
     width: auto;
-    aspect-ratio: 608 / 1080;
+    aspect-ratio: 600 / 1080;
     max-width: 100%;
     border: 2px solid var(--border);
     background: #000;
 }
 @media (max-width: 600px) {
     figure.clip video { height: 460px; }
+}
+
+/* A clip that has stopped being the current reference drops into its own dated
+   entry at a smaller size - same rule as a still that no longer describes the
+   build. It keeps its OWN ratio: the 18 Nov source is 608x1080 and the hero is
+   600x1080, and inheriting the hero's number is how the letterbox bug above
+   comes back. */
+figure.clip.past video { height: 300px; aspect-ratio: 608 / 1080; }
+@media (max-width: 600px) {
+    figure.clip.past video { height: 280px; }
 }
 
 figcaption {
@@ -415,12 +425,12 @@ details.archive[open] summary { border-bottom: 2px solid var(--border); }
 <div class="lab-wrap log-wrap">
     <header class="log-head">
         <h1>Hexapod</h1>
-        <p class="stand">A 270 mm six-legged robot with every servo on the body and no motor at the knee. Here is leg 1, V17:</p>
+        <p class="stand">A 270 mm six-legged robot with every servo on the body and no motor at the knee. Here is leg 1, filmed on 1 December:</p>
     </header>
 
     <figure class="hero clip">
-        <video src="img/hexapod/leg-motion.mp4" poster="img/hexapod/leg-motion-poster.jpg" width="608" height="1080" controls preload="none" playsinline muted></video>
-        <figcaption>V17, filmed 18 November 2026. The servo frame is bolted under my desk edge and the five-bar hangs below it with nothing under the foot — the coxa swings the whole leg, and the two body-side inputs open and close the knee between them. Audio stripped; it was a room, not a measurement.</figcaption>
+        <video src="img/hexapod/leg-sequence-dec01.mp4" poster="img/hexapod/leg-sequence-dec01-poster.jpg" width="600" height="1080" controls preload="none" playsinline muted></video>
+        <figcaption>Leg 1 on its desk-edge mount, filmed 1 December 2026 — nineteen seconds, the longest run of the chain I have on film. It works through a full sweep: the coxa carries the whole leg around, and the five-bar folds the foot up tight against the frame and then reaches it all the way down. Audio stripped; it was a room, not a measurement.</figcaption>
     </figure>
 
     <dl class="status">
@@ -610,8 +620,12 @@ details.archive[open] summary { border-bottom: 2px solid var(--border); }
             <li>
                 <time datetime="2026-11-18">18 Nov 2026</time>
                 <div class="line">
-                    <p><b>V17, off the bench and onto a fixed mount.</b> Two revisions on from V15, and I stopped holding the leg to look at it. I bolted the servo frame to the underside of my desk so the whole thing hangs clear of the floor and of itself, then ran it through a sequence — that is the clip at the top of the page.</p>
+                    <p><b>V17, off the bench and onto a fixed mount.</b> Two revisions on from V15, and I stopped holding the leg to look at it. I bolted the servo frame to the underside of my desk so the whole thing hangs clear of the floor and of itself, then ran it through a sequence — the clip below.</p>
                     <p>This is the first time I have seen the chain move as one piece instead of setting poses by hand, and it is the check I said I needed after V15: where the travel runs out, where it binds, and whether the links clear each other through the whole stroke. None of that is a number yet. I have no angles, no travel limits and no current off this; it is five seconds of looking.</p>
+                    <figure class="clip past">
+                        <video src="img/hexapod/leg-motion.mp4" poster="img/hexapod/leg-motion-poster.jpg" width="608" height="1080" controls preload="none" playsinline muted></video>
+                        <figcaption>V17, 18 November — the first time the chain ran as one piece, and the hero of this page until the 1 December clip replaced it.</figcaption>
+                    </figure>
                 </div>
             </li>
             <li>
@@ -624,7 +638,7 @@ details.archive[open] summary { border-bottom: 2px solid var(--border); }
                             <img src="img/hexapod/leg-v15-side.jpg" width="676" height="676" alt="Side view of the assembled V15 hexapod leg held above a pegboard desk. Three dark servo cases sit together in a black printed frame, while two orange links and one black link form the five-bar chain leading to a long orange tibia. The matching CAD assembly is open on the monitor behind it." loading="lazy">
                             <img src="img/hexapod/leg-v15-angle.jpg" width="676" height="676" alt="Front three-quarter view of the assembled V15 leg held by its servo frame. The orange and black linkage pivots around the compact stack of three servos, with the long orange tibia reaching down to the desk and the servo leads loose beside it." loading="lazy">
                         </div>
-                        <figcaption>V15 in the hand, side and front — the revision the clip at the top is two prints on from. Same architecture: three servos in one frame, the five-bar reaching down to a single rigid tibia.</figcaption>
+                        <figcaption>V15 in the hand, side and front — the revision V17 is two prints on from. Same architecture: three servos in one frame, the five-bar reaching down to a single rigid tibia.</figcaption>
                     </figure>
                 </div>
             </li>
