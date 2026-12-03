@@ -556,7 +556,7 @@ details.archive[open] summary { border-bottom: 2px solid var(--border); }
             <li>The left/right split is about keeping wiring short and the harness mirrored. The tripod gait is a <em>software</em> grouping and cuts across both boards.</li>
             <li>A PCA9685 per side generates the servo PWM, because a stock ESP32 does not have nine good PWM outputs to spare. It was the least settled box on this diagram, and it is now the one box I have in my hands.</li>
             <li>The inverse kinematics has to model the five-bar chain, mapping the two body-side input angles to the foot. Treating the tibia as a directly driven servo joint would be wrong, and is the specific mistake this mechanism invites. Both input angles also come out of one solution rather than being commanded separately, so a pair of demands the closed chain cannot hold has to be rejected instead of sent.</li>
-            <li>That maths exists in Python first — forward and inverse kinematics, 149 automated tests, and a plot of the foot's reachable workspace with a trajectory through it. The forward half is closed form now: servo angles in, foot XYZ out, with the linkage's assembly branch picked explicitly and input pairs that cannot close the loop refused instead of answered. The same solver still has to be written again in C++ on the ESP32, where it runs inside a control loop rather than a test runner.</li>
+            <li>That maths exists in Python first — forward and inverse kinematics, 149 automated tests, and a plot of the foot's reachable workspace with a trajectory through it. Both directions are closed form now: servo angles map to foot XYZ, and a requested XYZ maps back to the three servo angles. Each path names its assembly branch and refuses geometry outside its reach; the inverse also states its zero-coxa-offset assumption instead of hiding it in code. The same solver still has to be written again in C++ on the ESP32, where it runs inside a control loop rather than a test runner.</li>
             <li>Hobby RC servos report nothing back. Forward kinematics gives an <em>expected</em> foot position, never a measured one, and labelling an open-loop estimate as actual position is a trap I want to stay out of.</li>
             <li>Servos run from a separate regulated rail sharing ground with the logic — never off a 3.3 V board pin. Leg 1 on the bench needs 6 V at 7.5 A peak, which is three MG996Rs stalling at once.</li>
         </ul>
@@ -580,7 +580,7 @@ details.archive[open] summary { border-bottom: 2px solid var(--border); }
                     <li>V17 printed, and bolted to a fixed mount for the first time</li>
                     <li>ESP32 and PCA9685 wired to leg 1's three servos</li>
                     <li>Kinematics in Python — 149 tests, foot workspace and trajectory simulated</li>
-                    <li>Five-bar link lengths fixed, forward solution closed form</li>
+                    <li>Five-bar link lengths fixed, forward and inverse solutions closed form</li>
                 </ul>
             </div>
             <div>
@@ -599,6 +599,12 @@ details.archive[open] summary { border-bottom: 2px solid var(--border); }
     <section class="blk">
         <h2 class="sec">Decisions and iterations</h2>
         <ol class="decisions">
+            <li>
+                <time datetime="2026-12-02">2 Dec 2026</time>
+                <div class="line">
+                    <p><b>Wrote the inverse down as equations, not just code.</b> A requested foot XYZ now resolves to coxa, femur and knee-drive servo angles in closed form, with explicit reach checks and a named neutral assembly branch. The assumptions are visible too: zero coxa offset, servo zero positions and physical rotation directions still have to be calibrated against the leg. Next is the same solver in C++ on the ESP32, carrying those checks with it rather than accepting every target.</p>
+                </div>
+            </li>
             <li>
                 <time datetime="2026-12-01">1 Dec 2026</time>
                 <div class="line">
@@ -653,16 +659,6 @@ details.archive[open] summary { border-bottom: 2px solid var(--border); }
                     </figure>
                 </div>
             </li>
-            <li>
-                <time datetime="2026-11-02">2 Nov 2026</time>
-                <div class="line">
-                    <p><b>First servo in hand, and in CAD.</b> The MG996R arrived and is now modelled in Onshape with its horn arm, so the mounts get drawn around the real shape instead of a datasheet drawing. It stays the tentative leg 1 servo until the arrival checks are done — weight, usable travel, pulse range per unit, horn spline fit on the printed hubs, deadband jitter at rest.</p>
-                    <figure>
-                        <img src="img/hexapod/cad-servo-assembly.jpg" width="775" height="480" alt="Onshape CAD view of two dark grey MG996R servo models stacked one above the other, with a long tapered orange arm part fitted to the upper servo's horn and a silver multi-hole servo horn on the lower one." loading="lazy">
-                        <figcaption>The Onshape assembly — two MG996R models with the printed arm on the upper horn. Photographed off the screen rather than exported, so it is soft.</figcaption>
-                    </figure>
-                </div>
-            </li>
         </ol>
     </section>
 
@@ -670,6 +666,8 @@ details.archive[open] summary { border-bottom: 2px solid var(--border); }
         <summary>Full dated log</summary>
         <div class="archive-body">
             <ol>
+                <li><time datetime="2026-12-02">2 Dec 2026</time><span><b>Inverse kinematics finalized.</b> Closed-form foot XYZ to servo angles, with explicit reach checks, a named neutral branch and a stated zero-coxa-offset assumption. C++ on the ESP32 still to come.</span></li>
+                <li><time datetime="2026-12-01">1 Dec 2026</time><span><b>Forward kinematics finalized.</b> Closed-form servo angles to foot XYZ, with the five-bar's link lengths, assembly branch and closure window stated explicitly.</span></li>
                 <li><time datetime="2026-11-30">30 Nov 2026</time><span><b>Controller wired, kinematics written.</b> An ESP32 and a PCA9685 joined leg 1's three MG996Rs on the bench, and the forward and inverse kinematics went into Python with 149 automated tests and a plotted foot workspace. C++ on the ESP32, manual keyboard and PS5-pad control, and the gait code all still to come.</span></li>
                 <li><time datetime="2026-11-19">19 Nov 2026</time><span><b>Degrees of freedom counted.</b> Grübler–Kutzbach puts a four-bar at 1 and a five-bar at 2; the coxa makes the leg 3. The two body-side inputs are coupled, so they come from one coordinated solution and not two independent position demands. Topology still to be confirmed in CAD.</span></li>
                 <li><time datetime="2026-11-18">18 Nov 2026</time><span><b>V17 on a fixed mount, filmed moving.</b> Servo frame bolted under the desk edge, leg hanging free, all three joints running through a sequence in one take. Nothing measured off it — the point was to watch for the end of the travel and for anything binding.</span></li>
