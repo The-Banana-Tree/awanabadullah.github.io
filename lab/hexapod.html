@@ -441,7 +441,7 @@ details.archive[open] summary { border-bottom: 2px solid var(--border); }
     <dl class="status">
         <div>
             <dt>Milestone</dt>
-            <dd>A walking trajectory on leg 1<small>by 15 Dec 2026</small></dd>
+            <dd>A walking trajectory on leg 1<small>target was 15 Dec 2026</small></dd>
         </div>
         <div>
             <dt>Stage</dt>
@@ -478,7 +478,7 @@ details.archive[open] summary { border-bottom: 2px solid var(--border); }
         <h2 class="sec">Mechanical architecture</h2>
         <ul class="points">
             <li>Three joints per leg — coxa yaw, femur pitch, knee — and all three servos bolt to the body, so almost no mass is swung out at the end of a leg. On V17 all three are in the assembly, their servos sharing one printed frame.</li>
-            <li>All six legs hang off one body, with every coxa servo carried on a central structure — the interface that turns a leg into a robot. The frame came off the printer on 9 December and is bolted together, with no leg mounted to it yet.</li>
+            <li>All six legs hang off one body, with every coxa servo carried on a central structure — the interface that turns a leg into a robot. The frame came off the printer on 9 December, with no leg mounted to it yet.</li>
             <li>There is no servo at the knee. Both drive inputs sit back on the body and the chain closes through the leg as a <em>five-bar</em>, so the knee angle follows from where those two inputs are rather than from a motor at the joint. A five-bar carries two degrees of freedom where a four-bar carries one, which is what makes two independent inputs legitimate instead of two servos fighting over a single freedom. This arrived at V12: every revision up to V6 ran a four-bar, and the dated entries below still describe that older arrangement.</li>
             <li>The chain has dimensions now that the kinematics are solved: a 100 mm femur and a 61.958 mm knee-drive crank, turning about two body-side pivots 25 mm apart, with the loop closed by a 55.744 mm link and a 25 mm one. Those two inputs sit 25 mm apart rather than sharing one hip axis the way the four-bar did.</li>
             <li>The tibia is one rigid printed link carrying both of its pivots as separate holes in the same piece. No intermediate hinge.</li>
@@ -499,7 +499,7 @@ details.archive[open] summary { border-bottom: 2px solid var(--border); }
 
     <section class="blk">
         <h2 class="sec">Electronics architecture <span class="tag">Leg 1 wired, the rest designed</span></h2>
-        <p>Distributed control, chosen 22 October. One Raspberry Pi plans the gait; two ESP32s split the robot by physical side and do their own kinematics. The diagram below is the six-leg version, and most of it is still a drawing — what exists is the bottom-left corner of it: one ESP32, one PCA9685, and leg 1's three MG996Rs on the end of them. Those two boards came off the bench and onto the printed body on 9 December.</p>
+        <p>Distributed control, chosen 22 October. One Raspberry Pi plans the gait; two ESP32s split the robot by physical side and do their own kinematics. The diagram below is the six-leg version, and most of it is still a drawing — what exists is the bottom-left corner of it: one ESP32, one PCA9685, and leg 1's three MG996Rs on the end of them.</p>
 
         <div class="earch">
             <svg viewBox="0 0 760 416" role="img" aria-labelledby="earchTitle earchDesc">
@@ -588,6 +588,7 @@ details.archive[open] summary { border-bottom: 2px solid var(--border); }
                     <li>Kinematics in Python — 149 tests, foot workspace and trajectory simulated</li>
                     <li>Five-bar link lengths fixed, forward and inverse solutions closed form</li>
                     <li>Body frame printed and bolted together, with the ESP32 and PCA9685 mounted on it</li>
+                    <li>First coxa mount printed — the bracket between the body frame and a hip servo</li>
                 </ul>
             </div>
             <div>
@@ -607,9 +608,15 @@ details.archive[open] summary { border-bottom: 2px solid var(--border); }
         <h2 class="sec">Decisions and iterations</h2>
         <ol class="decisions">
             <li>
+                <time datetime="2026-12-11">11 Dec 2026</time>
+                <div class="line">
+                    <p><b>Printed the first coxa mount, then put it straight back into CAD.</b> It is the bracket between one corner of the body frame and a hip servo, so everything a leg carries runs frame → coxa mount → servo. One came off the printer on 10 December and is going back for fillets at the inside corners — the only one of these changes that buys real strength — chamfered edges, and a flatter mating face, because a face that is not flat lets the bolt bend the bracket instead of clamping it.</p>
+                </div>
+            </li>
+            <li>
                 <time datetime="2026-12-09">9 Dec 2026</time>
                 <div class="line">
-                    <p><b>The body is printed.</b> Three days after I drew the six-leg assembly, the frame came off the printer in black and teal and went together with bolts. The ESP32 and the PCA9685 are mounted on it now instead of sitting loose on the bench next to leg 1, which is the first time any of this has looked like one machine rather than a leg and a pile of boards. It has no legs on it yet. Next is bolting a leg to it and finding out whether the coxa mount I committed to in CAD survives contact with a printed part.</p>
+                    <p><b>The body is printed.</b> Three days after I drew the six-leg assembly, the frame came off the printer in black and teal and went together with bolts. With the two boards riding on it instead of loose on the bench, it is the first time any of this has looked like one machine rather than a leg and a pile of parts.</p>
                 </div>
             </li>
             <li>
@@ -632,13 +639,13 @@ details.archive[open] summary { border-bottom: 2px solid var(--border); }
             <li>
                 <time datetime="2026-12-01">1 Dec 2026</time>
                 <div class="line">
-                    <p><b>Finished the forward kinematics, and the leg stopped being a shape.</b> Three servo angles in, foot XYZ out — the coxa angle only turns the whole plane, so the real work is the planar five-bar, which I solve as a triangle across the gap between the free ends of the two driven links. The inverse solver and the C++ port both have to agree with it. Two things it made me state outright: a closed chain can assemble two ways for the same pair of input angles, so the sign on the arccos picks one and the printed leg had better be the one it picked; and the loop only closes over a window of gap lengths, whose ends are the poses where the two closing links go straight and the two ways of assembling meet. Closure geometry says the chain can hold a pose, not that the parts clear each other getting there or that a servo can reach it.</p>
+                    <p><b>Finished the forward kinematics, and the leg stopped being a shape.</b> Three servo angles in, foot XYZ out — the coxa angle only turns the whole plane, so the real work is the planar five-bar, which I solve as a triangle across the gap between the free ends of the two driven links. The inverse solver and the C++ port both have to agree with it. Two things it made me state outright: a closed chain can assemble two ways for the same pair of input angles, so the sign on the arccos picks one and the printed leg had better be the one it picked; and the loop only closes over a window of gap lengths, whose ends are the poses where the two closing links go straight and the two ways of assembling meet.</p>
                 </div>
             </li>
             <li>
                 <time datetime="2026-11-30">30 Nov 2026</time>
                 <div class="line">
-                    <p><b>The controller came off the diagram, and the kinematics got a test suite.</b> An ESP32 and a PCA9685 are on the bench with leg 1's three MG996Rs wired to them — the bottom-left corner of the block diagram above, and the first part of that drawing to exist as hardware rather than boxes. I also wrote the forward and inverse kinematics in Python, the five-bar version where both body-side inputs fall out of one solution, put 149 automated tests behind it, and plotted the foot's reachable workspace and a trajectory through it, because a geometry mistake is cheaper on a laptop than on the leg. Next is that solver again in C++ on the ESP32, and a keyboard and PS5-pad path for single joints before anything follows a trajectory. The 15 December target moved with all of it: it was one 3-DOF leg, the leg exists, so it is now a repeatable walking trajectory on that leg.</p>
+                    <p><b>The controller came off the diagram, and the kinematics got a test suite.</b> An ESP32 and a PCA9685 are on the bench with leg 1's three MG996Rs wired to them — the bottom-left corner of the block diagram above, and the first part of that drawing to exist as hardware rather than boxes. I also wrote the forward and inverse kinematics in Python, the five-bar version where both body-side inputs fall out of one solution, put 149 automated tests behind it, and plotted the foot's reachable workspace and a trajectory through it, because a geometry mistake is cheaper on a laptop than on the leg. Next is that solver again in C++ on the ESP32, and a keyboard and PS5-pad path for single joints before anything follows a trajectory.</p>
                 </div>
             </li>
             <li>
@@ -651,7 +658,7 @@ details.archive[open] summary { border-bottom: 2px solid var(--border); }
                 <time datetime="2026-11-18">18 Nov 2026</time>
                 <div class="line">
                     <p><b>V17, off the bench and onto a fixed mount.</b> Two revisions on from V15, and I stopped holding the leg to look at it. I bolted the servo frame to the underside of my desk so the whole thing hangs clear of the floor and of itself, then ran it through a sequence — the clip below.</p>
-                    <p>This is the first time I have seen the chain move as one piece instead of setting poses by hand, and it is the check I said I needed after V15: where the travel runs out, where it binds, and whether the links clear each other through the whole stroke. None of that is a number yet. I have no angles, no travel limits and no current off this; it is five seconds of looking.</p>
+                    <p>This is the first time I have seen the chain move as one piece instead of setting poses by hand, and it is the check I said I needed after V15: where the travel runs out, where it binds, and whether the links clear each other through the whole stroke. None of that came off it as a number.</p>
                     <figure class="clip past">
                         <video src="img/hexapod/leg-motion.mp4" poster="img/hexapod/leg-motion-poster.jpg" width="608" height="1080" controls preload="none" playsinline muted></video>
                         <figcaption>V17, 18 November — the first time the chain ran as one piece, and the hero of this page until the 1 December clip replaced it.</figcaption>
@@ -665,6 +672,7 @@ details.archive[open] summary { border-bottom: 2px solid var(--border); }
         <summary>Full dated log</summary>
         <div class="archive-body">
             <ol>
+                <li><time datetime="2026-12-11">11 Dec 2026</time><span><b>First coxa mount printed.</b> The bracket between a corner of the body frame and a hip servo, off the printer on 10 December and back in CAD the next day for fillets at the inside corners, chamfered edges and a flatter mating face.</span></li>
                 <li><time datetime="2026-12-09">9 Dec 2026</time><span><b>Body printed.</b> The six-leg frame off the printer and bolted together three days after it was drawn, with the ESP32 and the PCA9685 mounted on it instead of loose on the bench. No leg on it yet.</span></li>
                 <li><time datetime="2026-12-06">6 Dec 2026</time><span><b>First six-leg body assembly.</b> All six legs on one body in CAD, with every coxa servo carried on a central structure — the mount interface that has to exist before legs 2 to 6 are worth printing. Onshape only; none of the body printed.</span></li>
                 <li><time datetime="2026-12-02">2 Dec 2026</time><span><b>Inverse kinematics finalized.</b> Closed-form foot XYZ to servo angles, with explicit reach checks, a named neutral branch and a stated zero-coxa-offset assumption. C++ on the ESP32 still to come.</span></li>
